@@ -192,6 +192,7 @@ The tag is computed over the **plaintext** message. The second word of the count
 
 - `nonce = max(current unix time in seconds, previous nonce + 1)`: strictly increasing even when two packets are built in the same second.
 - A nonce must never repeat under the same key. Reusing one exposes the XOR of two messages.
+- A saved nonce can be ahead of the clock after the phone's clock is set back. Counting on from it keeps nonces unique, but the watch rejects packets more than 10 minutes ahead of its own clock. The reference bridge counts on while it is at most 8 minutes ahead, and otherwise restarts at the current time, which can repeat nonces from that window. After setting the phone's clock back by more than 8 minutes, make a new key to rule that out.
 
 ## 5. Watch behaviour
 

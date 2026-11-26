@@ -62,7 +62,7 @@ A sideloaded app disappears from the watch at the next full sync with the Suunto
 
 ## Privacy
 
-Readings are encrypted with your own key before they leave the phone, so nobody nearby can read them over Bluetooth. The key is stored in your watch app settings; with a store install it is entered in the Suunto app and passes through Suunto's settings sync. Glucose Trace has no servers and collects nothing. See [PRIVACY.md](PRIVACY.md).
+Readings are encrypted with your own key before they leave the phone, so nobody nearby can read them over Bluetooth. The key is stored in your watch app settings. Glucose Trace has no servers and collects nothing. See [PRIVACY.md](PRIVACY.md).
 
 ## For developers
 
@@ -75,7 +75,7 @@ The watch's memory is the tight limit: every new on-screen item costs about 1 KB
 
 ## Support
 
-Questions, bugs or ideas: open an issue, or mail glucosetrace@protonmail.com.
+Questions, bugs or ideas: open an issue, or mail glucosetrace@pm.me.
 
 ## Credits
 

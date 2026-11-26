@@ -59,6 +59,6 @@ Dedicated to Arthur Riggs (1939–2022), who made the first synthetic human insu
 - Bridge protocol, for other phones or apps: https://github.com/UnadulteredIdol/GlucoseTrace/blob/main/PROTOCOL.md
 
 **Support**
-Questions, bugs or ideas: glucosetrace@protonmail.com, or open an issue on GitHub.
+Questions, bugs or ideas: glucosetrace@pm.me, or open an issue on GitHub.
 
 Glucose Trace is an independent app. It is not affiliated with or endorsed by Suunto, Abbott, Dexcom or the Nightscout project.

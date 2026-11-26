@@ -15,4 +15,4 @@ This covers the Glucose Trace watch app and the Glucose Trace bridge app for iPh
 - On the iPhone: your source login (passwords and the Nightscout token in the iOS Keychain, on this device only: they never sync to iCloud, and a backup restores them only to this same iPhone) and the bridge key.
 - On the watch: the bridge key and your limits, in the app's settings. For store installs these settings, the key included, are kept by the Suunto app and pass through Suunto's settings sync to reach the watch.
 
-**Questions:** glucosetrace@protonmail.com
+**Questions:** glucosetrace@pm.me
