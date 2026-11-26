@@ -50,9 +50,6 @@ With "Save glucose to workout" on, your glucose becomes part of the workout. It 
 **Safety**
 Glucose Trace is not a medical device. Do not use it for treatment decisions: always confirm with your CGM app or a blood glucose meter. Readings can be delayed or missing.
 
-**Dedication**
-Dedicated to Arthur Riggs (1939–2022), who made the first synthetic human insulin in 1978. Every dose many of us take traces back to that work.
-
 **Links**
 - Glucose Trace, setup and source: https://github.com/UnadulteredIdol/GlucoseTrace
 - iPhone bridge: https://github.com/UnadulteredIdol/GlucoseTrace-bridge
