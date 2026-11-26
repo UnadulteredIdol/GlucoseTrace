@@ -22,7 +22,7 @@ Glucose Trace is a SuuntoPlus app. It shows your current glucose, its trend and 
   - **Daily**: clock, date and battery with glucose and the graph, as a stand-in watch face during an all-day activity.
 - Colours for low, in range, high and old readings, using your own limits
 
-**Alerts:** low and high at your own limits (with an optional repeating low alert), falling fast, rising fast, and AID app alerts such as an occlusion, when the bridge sends them (the iPhone bridge does not yet; a Trio build with Suunto support does). Quiet sports (yoga, pilates, stretching, meditation, walking, hunting) have their own, wider limits, so the watch stays quiet in class unless it matters; there a lost signal buzzes every 10 minutes instead of once. Alerts follow the watch's own tone and vibration settings.
+**Alerts:** low and high at your own limits (with an optional repeating low alert), falling fast, rising fast, and AID app alerts such as an occlusion, when the bridge sends them (the iPhone bridge does not yet). Quiet sports (yoga, pilates, stretching, meditation, walking, hunting) have their own, wider limits, so the watch stays quiet in class unless it matters; there a lost signal buzzes every 10 minutes instead of once. Alerts follow the watch's own tone and vibration settings.
 
 **Saved to your workout (optional):** with *Save glucose to workout* on, glucose is recorded with the workout, so it shows next to heart rate and pace afterwards. It then goes wherever your workouts go (Suunto, Strava, Intervals.icu, ...). Off by default.
 
