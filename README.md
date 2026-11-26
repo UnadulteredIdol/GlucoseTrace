@@ -31,8 +31,7 @@ Glucose Trace is a SuuntoPlus app. It shows your current glucose, its trend and 
 - A Suunto watch with SuuntoPlus. **Built on and used daily with the Race S**; other models may work but are untested.
 - A bridge on your phone:
   - **iPhone:** [GlucoseTrace-bridge](https://github.com/UnadulteredIdol/GlucoseTrace-bridge), with Nightscout or LibreLinkUp (FreeStyle Libre 2 and 3) as the source. Dexcom Share support is in the code but parked for now.
-  - **Trio users:** Suunto support built into Trio is in progress, in a fork, not yet public.
-  - **Android or anything else:** no bridge yet. The protocol is open ([PROTOCOL.md](PROTOCOL.md)), so anyone can write one, for example as a plugin for xDrip+, Juggluco or AAPS.
+  - **Android or anything else:** no bridge yet. The protocol is open ([PROTOCOL.md](PROTOCOL.md)).
 
 ## Install
 
@@ -41,11 +40,10 @@ Glucose Trace is not in the SuuntoPlus store yet. Until then you install it your
 1. Install [VS Code](https://code.visualstudio.com) and the **SuuntoPlus Editor** extension.
 2. Clone this repo and open the `watch` folder in VS Code.
 3. In the bridge app, copy the 32-character **watch key**. Paste it into `watch/data.json` as `settings.bridgeKey`.
-   - **Keep your key out of git:** run `git update-index --skip-worktree watch/data.json` once. Don't add `data.json` to `.gitignore`: the Editor leaves files listed there out of the build, and the app would lose its settings.
 4. Connect the watch and deploy from the SuuntoPlus Editor. Then add **Glucose Trace** to a sport mode on the watch.
 5. Open the bridge app, start it, then start the workout. Keep the bridge app on screen until the watch shows a reading (an iOS limit, see the bridge README).
 
-A sideloaded app disappears from the watch at the next full sync with the Suunto app; deploy it again then. Settings for a sideloaded app come only from `data.json`.
+A sideloaded app disappears from the watch at the next full sync with the Suunto app; deploy it again then. Settings for a sideloaded app come only from `data.json` and only refresh after a resync.
 
 ## Settings
 
@@ -83,4 +81,4 @@ Memory measurements and many of the watch tools come from [suuntoplus-agentic-de
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Glucose Trace is an independent project, not affiliated with or endorsed by Suunto, Abbott, Dexcom or the Nightscout project.
+MIT, see [LICENSE](LICENSE). Glucose Trace is an independent project, not affiliated with Suunto, Abbott, Dexcom or the Nightscout project.
