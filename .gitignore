@@ -1,0 +1,7 @@
+# Built watch packages (the Editor also leaves files listed here out of builds)
+*.dev
+*.fea
+# Compiled test tools
+tests/v5test/v5test
+tests/sp-mem/gen/gen
+.DS_Store

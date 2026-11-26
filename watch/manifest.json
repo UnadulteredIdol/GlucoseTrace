@@ -1,0 +1,58 @@
+{
+  "name": "Glucose Trace",
+  "version": "1.0",
+  "author": "Enzed",
+  "description": "CGM glucose on watch",
+  "type": "device",
+  "usage": "workout",
+  "modificationTime": 1792317325,
+  "in": [
+    { "name": "now", "source": "Dev/Time", "type": "subscribe" },
+    { "name": "sport", "source": "Settings/Activity/Current/ActivityID", "type": "subscribe" }
+  ],
+  "out": [
+    { "name": "con" },
+    {
+      "name": "bloodGlucoseExercise",
+      "format": "OneDecimal_Fourdigits",
+      "log": true,
+      "shownName": "Blood glucose (mmol/L)"
+    },
+    { "name": "bloodGlucoseMgdl", "format": "Count_Threedigits", "log": true, "shownName": "Blood glucose (mg/dL)" },
+    { "name": "glState" },
+    { "name": "ageRate" },
+    { "name": "pumpState" },
+    { "name": "graph" }
+  ],
+  "settings": [
+    {
+      "shownName": "Bridge key",
+      "path": "settings.bridgeKey",
+      "type": "string",
+      "maxLength": 40,
+      "mandatory": "32 characters shown in your phone bridge app"
+    },
+    { "shownName": "Low below [mmol/L or mg/dL]", "path": "settings.low", "type": "float", "min": 3, "max": 150 },
+    { "shownName": "High above [mmol/L or mg/dL]", "path": "settings.high", "type": "float", "min": 7, "max": 400 },
+    {
+      "shownName": "Stale (grey) after [min]",
+      "path": "settings.staleMin",
+      "type": "int",
+      "min": 3,
+      "max": 20,
+      "inputType": "slider"
+    },
+    { "shownName": "Alerts", "path": "settings.alerts", "type": "boolean" },
+    { "shownName": "Alert below [mmol/L or mg/dL]", "path": "settings.alertLow", "type": "float", "min": 2.5, "max": 150 },
+    { "shownName": "Alert above [mmol/L or mg/dL]", "path": "settings.alertHigh", "type": "float", "min": 7, "max": 400 },
+    { "shownName": "Repeat low alert, 0 = off [min]", "path": "settings.repeatLow", "type": "int", "min": 0, "max": 60 },
+    { "shownName": "Quiet sports: alert below [mmol/L or mg/dL]", "path": "settings.quietLow", "type": "float", "min": 2.5, "max": 150 },
+    { "shownName": "Quiet sports: alert above [mmol/L or mg/dL]", "path": "settings.quietHigh", "type": "float", "min": 7, "max": 400 },
+    { "shownName": "Quiet sports: falling fast below [mmol/L or mg/dL]", "path": "settings.quietFastBelow", "type": "float", "min": 3, "max": 400 },
+    { "shownName": "Save glucose to workout", "path": "settings.record", "type": "boolean" }
+  ],
+  "template": [
+    { "name": "q.html", "displays": ["q"] },
+    { "name": "daily.html", "displays": ["q"] }
+  ]
+}

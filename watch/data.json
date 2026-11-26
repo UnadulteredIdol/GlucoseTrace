@@ -1,0 +1,16 @@
+{
+  "settings": {
+    "bridgeKey": "",
+    "low": 3.9,
+    "high": 10.0,
+    "alertLow": 5.0,
+    "alertHigh": 10.0,
+    "repeatLow": 15,
+    "staleMin": 6,
+    "alerts": true,
+    "record": false,
+    "quietLow": 3.9,
+    "quietHigh": 13.9,
+    "quietFastBelow": 6.5
+  }
+}
