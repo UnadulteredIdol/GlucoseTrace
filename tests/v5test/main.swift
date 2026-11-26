@@ -685,7 +685,7 @@ check("graph 36 dots: strokes of 10", "GC.maxPts + ' ' + GC.budget()", "20 55") 
 js("var ONE = [50]; feedGraph(ONE, 70, 180); GC = canvasCheck(308, 110); drawGraph(GC); var red = 0; GC.strokes.forEach(function(s) { if (s.style == '#FF0000') red += s.n; });")
 check("graph floor 3.0: 50 mg/dL (2.8) is a triangle, not a dot", "red", "3")
 for (name, t) in [("q.html", q), ("daily.html", d)] {
-    let ok = t.contains("<pushButton name=\"up\" longPressDuration=\"1\" onLongPress=\"$.put('/Zapp/{zapp_index}/Event', 1, null, 'int32');\" />")
+    let ok = t.contains("<pushButton name=\"up\" longPressDuration=\"1\" onLongPressFull=\"$.put('/Zapp/{zapp_index}/Event', 1, null, 'int32');\" />")
     if ok { print("ok   \(name) holds up 1 s -> event 1") } else { print("FAIL \(name): no up long-press"); failures += 1 }
 }
 

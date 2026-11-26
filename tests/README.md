@@ -45,6 +45,6 @@ Scenarios for the `sp-mem` tool from [suuntoplus-agentic-dev-env](https://github
 node <dev-env>/tools/sp-mem/sp-mem.js ../watch --scenario sp-mem/nsg-daily.js --display q
 ```
 
-Read the `est32 watch-fit` column. As a reference, version 2.6 measures about 24.5 KB steady and 28.7 KB peak on Daily, the heavier layout; Sport is about 3 KB lighter.
+Read the `est32 watch-fit` column. As a reference, a pre-release build (2.6, November 2026) measured about 24.5 KB steady and 28.7 KB peak on Daily, the heavier layout; Sport is about 3 KB lighter.
 
 `sp-mem/gen/main.swift` writes new scenarios: build it together with `BridgeSecurity.swift` like the harness, then `gen <minutes> <out.js>`.

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# Writes q.html (Sport) and daily.html (Daily) for NS Glucose from one source,
+# Writes q.html (Sport) and daily.html (Daily) for Glucose Trace from one source,
 # so the code both layouts share (glucose row, age, IOB/COB line, arrow) can't
 # drift apart. Run after editing: python3 tests/templates/make.py
-# Positions are % of the 466 px round screen (Suunto/Mockups/v4-daily.png,
-# v5-sport-hr-arc-top.png); no double quotes inside the scripts (they end
+# Positions are % of the 466 px round screen (from the author's
+# mockups, not in this repo); no double quotes inside the scripts (they end
 # the attribute on the watch).
 import os
 import re
@@ -182,7 +182,7 @@ def shared_elements(gy):
 BUTTON = """  <!-- Hold up for 1 s: switch to the {other} layout (main.js onEvent).
        Short presses keep their usual job. -->
   <userInput>
-    <pushButton name="up" longPressDuration="1" onLongPress="$.put('/Zapp/{{zapp_index}}/Event', 1, null, 'int32');" />
+    <pushButton name="up" longPressDuration="1" onLongPressFull="$.put('/Zapp/{{zapp_index}}/Event', 1, null, 'int32');" />
   </userInput>
 """
 

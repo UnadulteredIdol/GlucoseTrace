@@ -3,8 +3,8 @@
 //
 // Receives sealed glucose packets from the companion iOS bridge over BLE and
 // displays current glucose, trend, age, and rate-of-change on the watch next
-// to heart rate and pace, with optional alerts (low, falling fast, high,
-// signal lost) and a post-workout summary. Two layouts, switched by holding
+// to heart rate and pace, with optional alerts (low, high, falling and
+// rising fast, AID alert, signal lost, no phone, login failed) and a post-workout summary. Two layouts, switched by holding
 // the up button for 1 s (see onEvent): Sport (q.html: glucose, HR, pace) and
 // Daily (daily.html: glucose, clock, date, battery, IOB/COB and a 3-hour
 // graph).
@@ -264,9 +264,9 @@ var openPacket = function(data) {
 
 // --- Alerts ------------------------------------------------------------------
 // One alert when glucose goes below Alert low or above Alert high (by
-// default Low and High; e.g. Low 3.9 for the colours with Alert low 5.0 for
+// default 5.0 and High; e.g. Low 3.9 for the colours with Alert low 5.0 for
 // an early warning during exercise), and one softer notice
-// once it is back in range; no repeats. Back in range needs 5 mg/dL
+// once it is back in range; only a low repeats (Repeat low alert). Back in range needs 5 mg/dL
 // (~0.3 mmol/L) inside the limit, so a reading hovering at the limit does
 // not buzz every minute. "Falling fast" alerts once when it starts, unless
 // glucose is already low: the CGM's own SingleDown / DoubleDown arrow -- no

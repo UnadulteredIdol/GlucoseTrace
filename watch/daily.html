@@ -119,7 +119,7 @@
     // 1023 / 127 / 127 = unknown (see main.js). An AID alert replaces the
     // line with 'AID alert' in red; otherwise a bridge status replaces it with
     // the reason there is no (new) data, in orange. The watch needs visibility set on the
-    // element and its contents (WATCH_QUIRKS.md).
+    // element and its contents (docs/suuntoplus-limits.md).
     var onPump = function(v) {
       var iob, loop, cob, a, txt = '';
       if (!isFinite(v)) return;
@@ -248,7 +248,7 @@
   <!-- Hold up for 1 s: switch to the sport layout (main.js onEvent).
        Short presses keep their usual job. -->
   <userInput>
-    <pushButton name="up" longPressDuration="1" onLongPress="$.put('/Zapp/{zapp_index}/Event', 1, null, 'int32');" />
+    <pushButton name="up" longPressDuration="1" onLongPressFull="$.put('/Zapp/{zapp_index}/Event', 1, null, 'int32');" />
   </userInput>
 
   <div>

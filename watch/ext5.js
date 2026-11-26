@@ -36,7 +36,7 @@ function() {
   a[2] = (s.repeatLow === undefined || s.repeatLow === null || s.repeatLow === '' || !(+s.repeatLow >= 0) ? 15 : +s.repeatLow) * 60;
 
   // Bridge key: 32 hex digits -> 4 little-endian words, as the bridge's
-  // BridgeSecurity.keyWords does.
+  // PacketSealer.keyWords does.
   s.bridgeKey = s.bridgeKey ? '' + s.bridgeKey : '';
   for (i = 0; i < s.bridgeKey.length; i++) {
     c = s.bridgeKey.charCodeAt(i);
@@ -53,7 +53,7 @@ function() {
   }
 
   // Thresholds in either unit, see inUnit in main.js. lowMmol / highMmol:
-  // names used before v1.5.
+  // older setting names, still read.
   systemEvent('NSG lim ' + t[0] + ' ' + t[1] + ' ' + a[0] + ' ' + a[1] + ' r' + a[2] / 60); // the settings in use
   return [t[0],
           t[1],

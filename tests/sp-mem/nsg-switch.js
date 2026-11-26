@@ -72,6 +72,6 @@ scenario({
   },
   onTick: function (sp, t) {
     if (t % 60 === 6 && sp.bleNotif[0]) { sp.ble.notify(0, NSG_PKTS[Math.floor(t / 60)]); }
-    if (t % 300 === 150) { sp.press('up', 'onLongPress'); }
+    if (t % 300 === 150) { sp.press('up', 'onLongPressFull'); }
   }
 });

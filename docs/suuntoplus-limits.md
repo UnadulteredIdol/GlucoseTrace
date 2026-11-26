@@ -1,6 +1,6 @@
 # SuuntoPlus limits we ran into
 
-Limits and errors found while building Glucose Trace, a CGM glucose app that gets its readings from an iPhone bridge over Bluetooth. Tested on a Suunto Race S with SuuntoPlus Editor 1.42.1, October and November 2026. Most of this is observed behaviour, not documented, so treat the numbers as estimates and corrections as welcome (open an issue).
+Limits and errors found while building Glucose Trace, a CGM glucose app that gets its readings from an iPhone bridge over Bluetooth. Tested on a Suunto Race S with SuuntoPlus Editor 1.42 to 1.45, October and November 2026. Most of this is observed behaviour, not documented, so treat the numbers as estimates and corrections as welcome (open an issue).
 
 Memory figures come from the `sp-mem` tool in [suuntoplus-agentic-dev-env](https://github.com/aabbeell/suuntoplus-agentic-dev-env), which runs an app in the watch's own JavaScript engine.
 
@@ -40,3 +40,4 @@ Memory figures come from the `sp-mem` tool in [suuntoplus-agentic-dev-env](https
 ## iPhone as the BLE peripheral
 - In the background, iOS pauses the app's timers. A read from the watch still wakes the app (`bluetooth-peripheral` background mode), so do the work then. With the phone locked we had readings arriving up to 95 s late until the watch read more often around the time a new reading was due.
 - In the background, iOS hides the advertised service from non-Apple devices. The watch stays connected for as long as the link holds, but it can't find the phone again after losing it (out of range, for example) until the app is opened. The first connection also needs the app open.
+- *Experimental, not used in Glucose Trace yet:* a backgrounded iPhone can still be found. iOS then drops the service UUID from its advertisement and instead sets one bit for it in a 16-byte mask inside Apple's manufacturer data (AD type 255). Which bit depends on the UUID; we read ours (13 zero bytes, then `01 00 00`) from a Mac's Bluetooth scan. Passing that field to `appConn.connect` as a search filter, `[255, <16 mask bytes>]`, found the backgrounded bridge on failed once out of three time for reasons I don't know. The format is Apple's and undocumented, so it may change with an iOS update.
