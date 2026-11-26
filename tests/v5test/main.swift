@@ -470,6 +470,48 @@ check("enable fails: logged, retry pending", "logs.join() + ' ' + state", "NSG p
 n += 400
 feed(pkt(liveNow, n), now: n)
 check("data back during a retry: running again, reading shown", "state + ' ' + G()", "10 72")
+
+// Lost while low or falling fast (owner, 26 Nov 2026): 'No phone' repeats every
+// 2 min until the bridge is back, as the watch can't see a low develop meanwhile.
+// In range it stays one buzz. Quiet sports buzz 'No phone' too.
+n += 61
+feed(pkt(live(60, 4), n), now: n) // 3.3 mmol/L, below every alert low
+js("indications = []; logs = []; quietSec = 0; for (var i = 0; i < 360; i++) evaluate(input, output);")
+check("silent bridge while low: 'No phone' at 2, 4 and 6 min, logged once", "indications.join() + ' ' + logs.filter(function(l) { return l == 'NSG phone-'; }).length + ' ' + (alertKind & 32)", "StopTimer,StopTimer,StopTimer 1 32")
+n += 361
+js("indications = [];")
+feed(pkt(liveNow, n), now: n)
+check("bridge back: repeat cleared, 'back' sounds", "(alertKind & 32) + ' ' + indications.join()", "0 Confirm")
+js("indications = []; for (var i = 0; i < 240; i++) evaluate(input, output);")
+check("lost again while in range: one buzz at 2 min, none at 4", "indications.join()", "StopTimer")
+n += 241
+feed(pkt(live(130, 6), n), now: n) // 7.2 falling fast
+js("indications = []; quietSec = 0; bleEventHandler(0, 101); for (var i = 0; i < 240; i++) evaluate(input, output);")
+check("disconnect while falling fast: remembered over the reset, 'No phone' at 2 and 4 min", "indications.join() + ' ' + (alertKind & 32) + ' ' + state", "StopTimer,StopTimer 32 97")
+js("bleEventHandler(0, 100); evaluate(input, output); bleEventHandler(0, 109); evaluate(input, output); evaluate(input, output);")
+check("reconnected, no packet yet: still remembered", "alertKind & 32", "32")
+n += 243
+feed(pkt(liveNow, n), now: n)
+js("indications = []; for (var i = 0; i < 100; i++) evaluate(input, output);")
+check("packet back after the disconnect: repeat cleared, quiet", "(alertKind & 32) + ' ' + indications.length", "0 0")
+js("input.sport = 103; evaluate(input, output);")
+n += 101
+feed(pkt(liveNow, n), now: n)
+js("indications = []; quietSec = 0; for (var i = 0; i < 240; i++) evaluate(input, output);")
+check("quiet sport: 'No phone' buzzes (26 Nov), once while in range", "indications.join()", "StopTimer")
+n += 241
+feed(pkt(live(130, 6), n), now: n) // falling fast, but above Quiet falling-fast 6.5
+js("indications = []; quietSec = 0; for (var i = 0; i < 240; i++) evaluate(input, output);")
+check("quiet sport: lost while falling above 6.5: no repeat (that fall doesn't alert there either)", "indications.join()", "StopTimer")
+n += 241
+feed(pkt(live(110, 6), n), now: n) // 6.1 falling fast, below 6.5
+js("indications = []; quietSec = 0; for (var i = 0; i < 240; i++) evaluate(input, output);")
+check("quiet sport: lost while falling below 6.5: repeats", "indications.join()", "StopTimer,StopTimer")
+n += 241
+js("indications = [];")
+feed(pkt(liveNow, n), now: n)
+check("quiet sport: back: no 'back' sound", "indications.join()", "")
+js("input.sport = 3; evaluate(input, output);")
 js("logs = []; bleEventHandler(0, 104);")
 check("BLE events without a handler are logged (104 write done)", "logs.join()", "NSG e104")
 js("logs = []; var sv0 = [state, registered, connection]; bleEventHandler(0, 105);")

@@ -222,6 +222,7 @@ var openPacket = function(data) {
   var r = -2, b, i;
   if (readTick < 88) { readTick = 0; } // a live notification must not end a backfill (1-min CGMs)
   quietSec = (quietSec >= 120 || quietSec < 0) ? -1 : 0; // the bridge is there (even if the packet is rejected); -1 survives a second packet before the next tick (2026-11-01: a backfill right after a reconnect lost the 'back' buzz)
+  alertKind &= 31; // and the repeating 'No phone' stops
   try {
     if (!decode) { loadExt(TEST_MODE ? 3 : 4); decode = ext(); ext = undefined; }
     r = decode(data, BRIDGE_KEY, watchNow, lastNonce);
@@ -287,10 +288,15 @@ var openPacket = function(data) {
 // Quiet sports (yoga, pilates, walking, stretching, meditation, hunting) are
 // for quiet surroundings, so fewer alerts sound there, each with its own
 // setting: below Quiet low (3.9), above Quiet high (13.9), falling fast only
-// while below Quiet falling-fast (6.5), and rising fast. No back-in-range,
-// 'No phone' or 'back' notices; signal lost (no reading for 10 min) buzzes
-// every 10 min while it lasts, as the alerts can't work then.
-var alertKind = 0; // range 0 in, 1 low, 2 high; + 4 falling fast, + 8 rising fast; + 16 AID alert sounded
+// while below Quiet falling-fast (6.5), and rising fast. No back-in-range
+// or 'back' notices; 'No phone' does buzz (owner, 26 Nov 2026: a fall that
+// starts just after the link drops must not go unannounced until signal
+// lost); signal lost (no reading for 10 min) buzzes every 10 min while it
+// lasts, as the alerts can't work then.
+// + 32: contact was lost while the last reading was low or falling fast (by
+// the alert limits in use), so 'No phone' repeats every 2 min until the
+// bridge is back (owner, 26 Nov 2026). Cleared by any packet.
+var alertKind = 0; // range 0 in, 1 low, 2 high; + 4 falling fast, + 8 rising fast; + 16 AID alert sounded; + 32 lost while low / falling
 var lossAlerted = 0; // seconds without a reading since 'signal lost' (10 min), 0 = not lost
 // A low that persists sounds again every ALERT[2] seconds (setting "Repeat
 // low alert", 15 min by default; quiet sports too): one buzz is easy to miss
@@ -442,7 +448,10 @@ var exerciseTick = function(output) {
   // (each read is answered), so that is a missed read. Silence, not the
   // DISCONNECTED event: the Bluetooth link to the phone often stays up
   // (the Suunto app shares it), and a stopped bridge only showed as a
-  // failed read (2026-10-30). Short drops (~45 s) stay quiet.
+  // failed read (2026-10-30). Short drops (~45 s) stay quiet. Quiet sports
+  // buzz 'No phone' too, but not 'back'. If the last reading was low or
+  // falling fast, 'No phone' repeats every 2 min until the bridge is back:
+  // the watch can't see a low that develops meanwhile.
   if (quietSec < 0) {
     systemEvent('NSG phone+');
     if (ALERTS_ON && !QUIET[3]) { playIndication('Confirm', false, 1); }
@@ -450,12 +459,11 @@ var exerciseTick = function(output) {
   if (++quietSec >= 120) {
     if (packetError != 3 && packetError != 4) { packetError = 6; } // unless the key is the problem
     rawGlucose = 0; // the next packet brings the reading back
-    alertKind &= 16; lowFor = 0; // and a glucose alert that still applies sounds again
+    if (alertKind & 5) { alertKind |= 32; } // lost while low or falling fast
+    alertKind &= 48; lowFor = 0; // and a glucose alert that still applies sounds again
     writeNoData(output); // here too: a connect step (below) writes no outputs
-    if (quietSec == 120) {
-      systemEvent('NSG phone-');
-      if (ALERTS_ON && !QUIET[3]) { playIndication('StopTimer', false, 2); }
-    }
+    if (quietSec == 120) { systemEvent('NSG phone-'); }
+    if (ALERTS_ON && (quietSec == 120 || (alertKind & 32 && quietSec % 120 == 0))) { playIndication('StopTimer', false, 2); }
     // Enable the notifications again on the same connection, every 2 min
     // while it lasts: what brought the data back after 'Service vanishes'
     // and 'Drop and hide' (2026-11-01). Never a second connection: there
@@ -571,7 +579,7 @@ function evaluate(input, output) {
       rawGlucose = 0;
       trend     &= 8; // keep the unit for the placeholder and summary
       rateRaw    = 0;
-      alertKind  = 0;
+      alertKind  = alertKind & 5 ? 32 : 0; // remember a low / fall for the repeating 'No phone'
       writeNoData(output);
       state = 97;
       break;
@@ -611,7 +619,7 @@ function evaluate(input, output) {
         }
       } else {
         writeNoData(output);
-        alertKind &= 16; lowFor = 0; // a 'no reading' packet (sensor gap): a glucose alert that still applies sounds again after it
+        alertKind &= 48; lowFor = 0; // a 'no reading' packet (sensor gap), or reconnected with no packet yet: a glucose alert that still applies sounds again after it
       }
       break;
 
