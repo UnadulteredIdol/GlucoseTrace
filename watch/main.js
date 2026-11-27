@@ -19,7 +19,7 @@
 // Comments cost nothing: the build strips them.
 //
 // BLE packet: 16 bytes, encrypted and authenticated with the shared bridge
-// key -- see ext4.js and PROTOCOL.md (v5). Each packet carries one message:
+// key -- see ext4.js and PROTOCOL.md (v6). Each packet carries one message:
 //   live     glucose mg/dL, trend 0-7, display unit, AID alert, rate in
 //            mg/dL per 5 min, age in minutes (capped 255), IOB, COB, loop age
 //   history  five readings for the graph (on connect)

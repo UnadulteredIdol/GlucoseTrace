@@ -12,8 +12,8 @@
 // stay in memory during the workout.
 //
 // Service:        F17F3300-386E-46B5-A72A-C2FC31F7A639  (little-endian)
-// Characteristic: 9EF12279-A492-49BF-B7F2-5371E9EAF2CB  (little-endian;
-//                 protocol v5, see PROTOCOL.md)
+// Characteristic: 7FF01101-9D5B-4569-950A-63A16B8B6B56  (little-endian;
+//                 protocol v6, see PROTOCOL.md)
 // charId == 0 (framework convention for notification characteristics)
 // ---------------------------------------------------------------------------
 function(step, connection, evHandler) {
@@ -24,7 +24,7 @@ function(step, connection, evHandler) {
   }
   if (step == 1) {
     appConn.regUuid(connection, 0, svc,
-      [0xCB,0xF2,0xEA,0xE9,0x71,0x53,0xF2,0xB7,0xBF,0x49,0x92,0xA4,0x79,0x22,0xF1,0x9E]);
+      [0x56,0x6B,0x8B,0x6B,0xA1,0x63,0x0A,0x95,0x69,0x45,0x5B,0x9D,0x01,0x11,0xF0,0x7F]);
   } else {
     appConn.enaCharNotf(connection, 0);
   }

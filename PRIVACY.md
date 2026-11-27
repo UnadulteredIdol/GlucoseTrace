@@ -7,7 +7,7 @@ This covers the Glucose Trace watch app and the Glucose Trace bridge app for iPh
 **Where your data goes:**
 
 - **Bridge app → your data source.** The bridge fetches your readings from the source you choose (Nightscout or LibreLinkUp; Dexcom Share is in the code but not offered yet), directly, with the login you enter. It talks to no other service.
-- **Bridge app → your watch.** Each reading is encrypted with your own key before it leaves the phone (XTEA, see [PROTOCOL.md](PROTOCOL.md)), so nobody nearby can read it over Bluetooth.
+- **Bridge app → your watch.** Each reading is encrypted with your own key before it leaves the phone (AES-CCM, see [PROTOCOL.md](PROTOCOL.md)), so nobody nearby can read it over Bluetooth.
 - **Watch → your workout (only if you turn it on).** With *Save glucose to workout* on, glucose is recorded with the workout. The workout then goes wherever your workouts go: the Suunto app, and any service you sync it to, such as Strava, TrainingPeaks or Intervals.icu. Off by default.
 
 **What is stored where:**

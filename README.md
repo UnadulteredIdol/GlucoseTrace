@@ -64,7 +64,7 @@ Readings are encrypted with your own key before they leave the phone, so nobody 
 
 ## For developers
 
-- **[PROTOCOL.md](PROTOCOL.md)**: everything a bridge needs: GATT layout, the 16-byte sealed packet (XTEA, counter mode and CBC-MAC), the message types and their rules, and test vectors.
+- **[PROTOCOL.md](PROTOCOL.md)**: everything a bridge needs: GATT layout, the 16-byte sealed packet (AES-128-CCM, RFC 3610), the message types and their rules, and test vectors.
 - **[watch/](watch)**: the SuuntoPlus app. `main.js` is the dispatcher; `ext1.js`–`ext6.js` are loaded on demand to keep the heap small (1 connection steps, 2 layout choice, 3 test-mode readings, 4 packet decoder, 5 settings, 6 post-workout summary); `q.html` and `daily.html` are generated from `tests/templates/make.py`.
 - **[tests/](tests)**: a Swift + JavaScriptCore harness that runs the watch code against the bridge's own packet code, the template generator, and `sp-mem` memory scenarios. See [tests/README.md](tests/README.md).
 - **[docs/suuntoplus-limits.md](docs/suuntoplus-limits.md)**: SuuntoPlus limits and errors we ran into (memory, Bluetooth, templates). Additions welcome.

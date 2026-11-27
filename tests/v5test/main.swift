@@ -9,7 +9,7 @@ let watchDir = ProcessInfo.processInfo.environment["WATCH_DIR"]
 let key = Data((0..<16).map { UInt8($0) })
 func hex(_ d: [UInt8]) -> String { d.map { String(format: "%02X", $0) }.joined(separator: " ") }
 
-// Protocol v5 messages, built by the bridge's own BridgeMessage (BridgeSecurity.swift).
+// Protocol v6 messages (the same as v5's), built by the bridge's own BridgeMessage (BridgeSecurity.swift).
 func live(_ g: Int, _ t: Int, mg: Bool = false, aid: Bool = false, rate: Int = 0, age: Int = 0,
           iob: Double? = nil, cob: Double? = nil, loop: Int? = nil) -> [UInt8] {
     BridgeMessage.live(glucose: g, trend: t, unitMgdl: mg, aidAlert: aid, rate: rate, age: age, iob: iob, cob: cob, loop: loop)

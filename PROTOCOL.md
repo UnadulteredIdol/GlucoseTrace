@@ -1,4 +1,4 @@
-# Glucose Trace bridge protocol — version 5
+# Glucose Trace bridge protocol — version 6
 
 This document specifies how a phone app (a "bridge") sends glucose readings to the **Glucose Trace** SuuntoPlus watch app over Bluetooth Low Energy. Any app on any platform can act as a bridge if it implements this page. The watch app does not know or care which bridge it talks to.
 
@@ -21,7 +21,7 @@ The watch harness in [`tests/v5test`](tests/v5test) checks the watch against the
 | Item | UUID |
 |---|---|
 | Primary service | `F17F3300-386E-46B5-A72A-C2FC31F7A639` |
-| Characteristic (v5) | `9EF12279-A492-49BF-B7F2-5371E9EAF2CB` |
+| Characteristic (v6) | `7FF01101-9D5B-4569-950A-63A16B8B6B56` |
 
 The characteristic must support **Notify** and **Read**, with no encryption or pairing requirement. It may also support **Write**, for the pause message (section 5.1); this is optional for bridges. Confidentiality comes from the packet itself (section 4), because SuuntoPlus apps cannot pair.
 
@@ -38,11 +38,11 @@ All multi-byte integers are **little-endian**.
 ```
 offset  size  field
 0       4     nonce       uint32, unix time in seconds (UTC), strictly increasing
-4       8     ciphertext  the 8-byte message (4.1), encrypted (4.3)
-12      4     tag         authentication tag (4.4)
+4       8     ciphertext  the 8-byte message (4.1), AES-CCM encrypted (4.2)
+12      4     tag         AES-CCM authentication tag, 4 bytes (4.2)
 ```
 
-### 4.1 Message (plaintext, 8 bytes = one cipher block)
+### 4.1 Message (plaintext, 8 bytes)
 
 Every packet carries one message. Read its 8 bytes as two little-endian 32-bit words, **p0** = bytes 0-3 and **p1** = bytes 4-7. Bits 0-2 of p0 are the message **type**. No field crosses from p0 into p1.
 
@@ -149,44 +149,32 @@ rest         reserved
 
 For later messages, such as pump extras (reservoir, pump battery, temp basal), a prediction, or sensor and phone status. A watch that does not know a type ignores it.
 
-### 4.2 Cipher: XTEA
+### 4.2 Cipher: AES-CCM
 
-XTEA with a 128-bit key, 64-bit block and 32 cycles (64 Feistel rounds), standard `delta = 0x9E3779B9`:
+The message is sealed with **AES-CCM** as defined in RFC 3610 and NIST SP 800-38C:
 
-```
-encrypt(v0, v1, k[0..3]):
-    sum = 0
-    repeat 32 times:
-        v0 += (((v1 << 4) ^ (v1 >> 5)) + v1) ^ (sum + k[sum & 3])
-        sum += 0x9E3779B9
-        v1 += (((v0 << 4) ^ (v0 >> 5)) + v0) ^ (sum + k[(sum >> 11) & 3])
-    return (v0, v1)
-```
+| Parameter | Value |
+|---|---|
+| Block cipher | AES-128 (FIPS-197). The key is the 16 key bytes (section 6) in the order shown to the user |
+| Tag length `M` | 4 bytes |
+| Length field `L` | 2 bytes |
+| CCM nonce | 13 bytes: the packet's 4 nonce bytes (little-endian unix time, as sent), then 9 zero bytes. Only the first 4 are sent |
+| Associated data | none |
+| Plaintext | the 8-byte message (4.1) |
 
-All arithmetic is unsigned 32-bit with wrap-around. `>>` is a logical shift.
-
-**Byte order (important):** the key words are read **little-endian** from the 16 key bytes: `k[i] = key[4i] | key[4i+1] << 8 | key[4i+2] << 16 | key[4i+3] << 24`. Data blocks are likewise built from and written back to bytes little-endian. Published XTEA test vectors use big-endian words, so check your core against the vector in section 7.1 *before* applying this byte order.
-
-`E(a, b)` below means `encrypt(a, b, k)`.
-
-### 4.3 Encryption (counter mode)
+Any CCM implementation with these parameters gives the packet: `nonce (4 bytes) || ciphertext (8) || tag (4)`. Spelled out, with `E` = AES-128 encryption of one 16-byte block and `N` = the 13-byte CCM nonce:
 
 ```
-(s0, s1)   = E(nonce, 0x00000000)
-keystream  = LE(s0) || LE(s1)                  // 8 bytes
-ciphertext[i] = message[i] XOR keystream[i]    // i = 0..7
+B0 = 09 || N || 00 08              // flags: M = 4, L = 2, no associated data; message length 8
+X1 = E(B0)
+T  = first 4 bytes of E(X1 XOR (message || 8 zero bytes))
+A0 = 01 || N || 00 00              // counter blocks: flags L - 1 = 1, counter 0 and 1
+A1 = 01 || N || 00 01
+ciphertext = message XOR first 8 bytes of E(A1)
+tag        = T XOR first 4 bytes of E(A0)
 ```
 
-### 4.4 Authentication tag (CBC-MAC, CCM style)
-
-```
-(x0, x1) = E(nonce, 0xFFFFFFFF)
-p0       = message[0] | message[1] << 8 | message[2] << 16 | message[3] << 24
-p1       = message[4] | message[5] << 8 | message[6] << 16 | message[7] << 24
-tag      = first word of E(x0 XOR p0, x1 XOR p1)
-```
-
-The tag is computed over the **plaintext** message. The second word of the counter block (`0`) and of the MAC block (`0xFFFFFFFF`) are different, so the two never share a cipher input.
+The watch decodes with the same four AES encryptions and rejects the packet unless the tag matches. Only AES encryption is needed on either side, never decryption.
 
 ### 4.5 Nonce
 
@@ -242,12 +230,12 @@ Timing:
 
 ## 7. Test vectors
 
-### 7.1 XTEA core (standard vector, big-endian words)
+### 7.1 AES-128 core (FIPS-197, Appendix C.1)
 
 ```
-key words  00010203 04050607 08090A0B 0C0D0E0F
-plaintext  41424344 45464748
-cipher     497DF3D0 72612CB5
+key        000102030405060708090A0B0C0D0E0F
+plaintext  00112233445566778899AABBCCDDEEFF
+cipher     69C4E0D86A7B0430D8CDB78070B4C55A
 ```
 
 ### 7.2 Sealed packets
@@ -256,13 +244,13 @@ Key bytes `00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F` (hex string `0001020
 
 | Message (hex) | Meaning | Nonce | Packet (hex) |
 |---|---|---|---|
-| `10 84 C8 03 03 98 81 83` | Live: 130 mg/dL (7.2 mmol/L), Flat, phone in mmol/L, rate -14 mg/dL, 3 min, COB 24 g, looped 3 min ago, IOB 1.35 -> 1.4 U | 1792000000 | `00 C0 CF 6A 15 40 62 C1 B4 7B 5D 9C A8 66 E5 0B` |
-| `28 C2 95 03 0C 7F 06 7F` | Live: 69 mg/dL, SingleDown, phone in mg/dL, rate -27 mg/dL, 12 min, COB unknown, 12 min, IOB -0.42 -> -0.4 U | 1792000001 | `01 C0 CF 6A FE E4 7B 2A 40 CA B2 25 BC 6E 30 C4` |
-| `00 00 00 00 FF FF FF FF` | Live: no data, no AID, phone in mmol/L | 1792000002 | `02 C0 CF 6A FA 82 E0 95 FA DF 44 E1 B4 42 E6 BE` |
-| `31 B0 84 12 00 34 B2 08` | History: 150, 148, none, 141, 139 mg/dL in blocks 6-10 before the nonce's | 1792000003 | `03 C0 CF 6A D9 D8 06 D4 D6 A9 B1 FA B8 9E EC CB` |
-| `9A 00 00 00 00 00 00 00` | Status: login failed, LibreLinkUp | 1792000004 | `04 C0 CF 6A B5 7E 0E F7 B4 E3 BF 6E A1 EA 62 23` |
+| `10 84 C8 03 03 98 81 83` | Live: 130 mg/dL (7.2 mmol/L), Flat, phone in mmol/L, rate -14 mg/dL, 3 min, COB 24 g, looped 3 min ago, IOB 1.35 -> 1.4 U | 1792000000 | `00 C0 CF 6A 33 F5 E3 89 FF 77 64 90 02 4E 96 80` |
+| `28 C2 95 03 0C 7F 06 7F` | Live: 69 mg/dL, SingleDown, phone in mg/dL, rate -27 mg/dL, 12 min, COB unknown, 12 min, IOB -0.42 -> -0.4 U | 1792000001 | `01 C0 CF 6A 72 8D B0 F6 6D 67 57 B0 5E 1C BA 42` |
+| `00 00 00 00 FF FF FF FF` | Live: no data, no AID, phone in mmol/L | 1792000002 | `02 C0 CF 6A 46 36 27 EC 2B F3 CD 87 14 05 A6 C6` |
+| `31 B0 84 12 00 34 B2 08` | History: 150, 148, none, 141, 139 mg/dL in blocks 6-10 before the nonce's | 1792000003 | `03 C0 CF 6A E2 AC A3 A0 EA 14 7E B4 32 F6 47 C6` |
+| `9A 00 00 00 00 00 00 00` | Status: login failed, LibreLinkUp | 1792000004 | `04 C0 CF 6A A7 67 CC 00 51 8D 16 C6 34 5C 92 D1` |
 
-These were generated by the Swift reference and accepted by the watch reference. Flipping any single bit of a packet must make the watch reject it.
+These were generated by the Swift reference, checked against an independent AES-CCM implementation (Node.js / OpenSSL, `aes-128-ccm` with a 4-byte tag), and accepted by the watch reference. Flipping any single bit of a packet must make the watch reject it.
 
 ## 8. Security notes
 
@@ -274,11 +262,11 @@ These were generated by the Swift reference and accepted by the watch reference.
   - Another bridge nearby: the watch connects to the first phone it finds that advertises the service UUID, and it cannot drop that phone to try another. With two users close together, a watch may connect to the other person's phone. It then shows *Key/phone?* and gets no data until the workout is started again away from that phone.
 - The pause byte (section 5.1) is not authenticated: a nearby device that connects could send it. The worst case is one missing "watch disconnected" notice on the phone.
 - The tag is 32 bits, to fit the 16-byte packet. Forging a packet without the key means guessing it: about 2^31 tries on average, each one a separate BLE packet, which is years at BLE speeds. A wrong guess never changes the reading; while such packets keep arriving the watch shows *Key/phone?* and counts them as contact with the phone. Nothing doses insulin from this data; a link that controls dosing would need a longer tag.
-- XTEA is old, but sound for this volume of data; its 64-bit block is not a concern at a few packets per minute. If a future version changes the cipher, change the service UUID so old and new peers do not talk past each other.
+- AES-CCM is a standard authenticated-encryption mode (RFC 3610, NIST SP 800-38C). Version 5 used XTEA, which no standards body has adopted; version 6 moved to AES so the iPhone bridge uses a standard algorithm only. If a future version changes the cipher, change the characteristic UUID so old and new peers do not talk past each other.
 
 ## 9. Versioning
 
-This is protocol version 5. Any incompatible change (packet layout, cipher, UUIDs) gets a new characteristic or service UUID, so a watch and bridge on different versions fail to connect instead of misreading data.
+This is protocol version 6. Any incompatible change (packet layout, cipher, UUIDs) gets a new characteristic or service UUID, so a watch and bridge on different versions fail to connect instead of misreading data.
 
 | Version | Characteristic | Change |
 |---|---|---|
@@ -287,5 +275,6 @@ This is protocol version 5. Any incompatible change (packet layout, cipher, UUID
 | 3 | `BA183373-72AD-42D2-AF2A-7B21BCA2CB1C` | glucose and rate in mg/dL, display-unit bit; same packet size |
 | 4 | `56CF4FA9-3923-40CB-9BA7-A7FFC2F948CB` | glucose, trend and unit share bytes 0-1; byte 2 carries COB; same packet size |
 | 5 | `9EF12279-A492-49BF-B7F2-5371E9EAF2CB` | message types: live (with IOB, COB, loop), history with five readings per packet, status; same packet size |
+| 6 | `7FF01101-9D5B-4569-950A-63A16B8B6B56` | cipher AES-CCM (AES-128, 4-byte tag) instead of XTEA; same packet layout, messages, key and nonce |
 
 Version 5 gained the optional pause write (section 5.1) on 2026-11-12. The characteristic and packet stay the same, and it is compatible both ways: an older bridge or watch simply does without it.

@@ -1,6 +1,6 @@
 {
   "name": "Glucose Trace",
-  "version": "1.0",
+  "version": "2.0",
   "author": "Enzed",
   "description": "CGM glucose on watch",
   "type": "device",

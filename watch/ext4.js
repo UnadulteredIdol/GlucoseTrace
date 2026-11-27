@@ -1,23 +1,27 @@
 // ---------------------------------------------------------------------------
 // Glucose Trace -- ext4.js
-// Packet decoder for sealed 16-byte packets from the bridge (protocol v5).
+// Packet decoder for sealed 16-byte packets from the bridge (protocol v6).
 // Must match BridgeSecurity.swift (PacketSealer, BridgeMessage) and PROTOCOL.md.
 //
 //   Byte 0-3   : nonce uint32 LE = unix seconds, strictly increasing
-//   Byte 4-11  : 8-byte message, XOR-encrypted with E(nonce, 0)
-//   Byte 12-15 : tag = first word of E(E(nonce, 0xFFFFFFFF) ^ message)
+//   Byte 4-11  : 8-byte message, AES-CCM ciphertext
+//   Byte 12-15 : AES-CCM tag, 4 bytes
 //
-// E is XTEA with the 128-bit key from the "Bridge key" setting, which
-// ext5.js turns into 4 words once, in onLoad (0 = no valid key).
+// AES-CCM (RFC 3610, NIST SP 800-38C) with AES-128, the 128-bit key from the
+// "Bridge key" setting (ext5.js gives it as 4 little-endian words, 0 = no
+// valid key), tag length M = 4, length field L = 2, no associated data. The
+// 13-byte CCM nonce is the packet's 4 nonce bytes followed by 9 zero bytes
+// (not sent). Four AES encryptions per packet, encrypt direction only:
+//   A1 = 01 N 00 01  keystream for the message
+//   B0 = 09 N 00 08  start of the CBC-MAC, then E(E(B0) ^ message || 0^8)
+//   A0 = 01 N 00 00  masks the tag
 //
-// Loaded once via loadExt(4) and called with no arguments; returns the
-// decoder function, which main.js keeps for the whole workout. Loading it
-// per packet created functions each time, and a function created inside
-// another forms a reference cycle with its scope that only the occasional
-// mark-and-sweep frees; that garbage piled up until the watch unloaded the
-// app (Zapp:relMemCb, 2026-10-21). The decoder is one function with the
-// three XTEA blocks in a loop: every function costs a few hundred bytes of
-// the ~28 KB heap.
+// Memory: the S-box, round keys and AES state share one Uint8Array (a plain
+// 256-entry array would cost about 2 KB), the S-box built once when the
+// decoder is loaded, the round keys when the key object changes. The decoder
+// is the only function and is created once (AES runs inline in it): a
+// function created per packet piled up as garbage until the watch unloaded
+// the app (Zapp:relMemCb, 2026-10-21).
 //
 // The message type (bits 0-2) decides what the decoder returns; r[4] is
 // always the nonce:
@@ -36,33 +40,78 @@
 function() {
   var p = [0, 0, 0, 0, 0, 0, 0, 0]; // decrypted message, reused
   var h = [0, 0, 0, 0, 0];          // history readings, reused
+  var g = [0, 0, 0, 0];             // CBC-MAC tag before masking, reused
+  // One byte table: S-box at 0, AES-128 round keys at 256 (176 bytes), state
+  // at 432, scratch at 448. One Uint8Array costs less than four.
+  var T = new Uint8Array(464);
+  var kk = 0;                       // key object the round keys came from
+  var a = 1, q = 1, x;
+
+  // S-box from the multiplicative inverse in GF(2^8): a runs over the powers
+  // of 3, q over the powers of 1/3, so q = 1/a.
+  do {
+    a = (a ^ (a << 1) ^ (a & 128 ? 27 : 0)) & 255;
+    q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 255;
+    if (q & 128) q ^= 9;
+    x = q ^ (q << 1 | q >>> 7) ^ (q << 2 | q >>> 6) ^ (q << 3 | q >>> 5) ^ (q << 4 | q >>> 4);
+    T[a] = x ^ 99;
+  } while (a != 1);
+  T[0] = 99;
 
   return function(data, k, now, lastNonce) {
-    var i, c, b, r, s, v0, v1, x0, x1, nonce;
+    var i, j, c, b, r, e, a0, a1, a2, a3, v0, v1, nonce;
 
     if (!k) return -1;
 
     if (data.length != 16) return -2;
     nonce = (data[0] | (data[1] << 8) | (data[2] << 16) | (data[3] << 24)) >>> 0;
 
-    // Three XTEA blocks: b 0 = keystream E(nonce, 0), b 1 = MAC start
-    // E(nonce, 0xFFFFFFFF), b 2 = tag E(MAC start ^ message).
-    for (b = 0; b < 3; b++) {
-      if (b < 2) { v0 = nonce; v1 = b ? 0xFFFFFFFF : 0; }
-      else {
-        v0 = (x0 ^ (p[0] | (p[1] << 8) | (p[2] << 16) | (p[3] << 24))) >>> 0;
-        v1 = (x1 ^ (p[4] | (p[5] << 8) | (p[6] << 16) | (p[7] << 24))) >>> 0;
+    // Round keys at T[256..431], once per key (ext5.js gives the same array
+    // for a whole load). c = round constant.
+    if (k !== kk) {
+      for (i = 0; i < 16; i++) T[256 + i] = k[i >> 2] >>> ((i & 3) * 8);
+      for (i = 272, c = 1; i < 432; i += 4) {
+        if (i & 15) { for (j = 0; j < 4; j++) T[i + j] = T[i - 16 + j] ^ T[i - 4 + j]; }
+        else {
+          T[i]     = T[i - 16] ^ T[T[i - 3]] ^ c;
+          T[i + 1] = T[i - 15] ^ T[T[i - 2]];
+          T[i + 2] = T[i - 14] ^ T[T[i - 1]];
+          T[i + 3] = T[i - 13] ^ T[T[i - 4]];
+          c = (c << 1 ^ (c & 128 ? 27 : 0)) & 255;
+        }
       }
-      for (s = 0, r = 0; r < 32; r++) {
-        v0 = (v0 + ((((v1 << 4) ^ (v1 >>> 5)) + v1) ^ (s + k[s & 3]))) >>> 0;
-        s = (s + 0x9E3779B9) >>> 0;
-        v1 = (v1 + ((((v0 << 4) ^ (v0 >>> 5)) + v0) ^ (s + k[(s >>> 11) & 3]))) >>> 0;
-      }
-      if (b == 0) {
-        for (i = 0; i < 8; i++) { p[i] = data[4+i] ^ (((i < 4 ? v0 : v1) >>> ((i & 3) * 8)) & 255); }
-      } else if (b == 1) { x0 = v0; x1 = v1; }
+      kk = k;
     }
-    if (v0 !== ((data[12] | (data[13] << 8) | (data[14] << 16) | (data[15] << 24)) >>> 0)) return -2;
+
+    // Four AES blocks in the state T[432..447]: b 0 = A1 (keystream), b 1 =
+    // B0, b 2 = E(B0) ^ message (tag before masking), b 3 = A0 (tag mask).
+    for (b = 0; b < 4; b++) {
+      if (b == 2) { for (i = 0; i < 8; i++) T[432 + i] ^= p[i]; }
+      else {
+        if (b == 3) { for (i = 0; i < 4; i++) g[i] = T[432 + i]; }
+        for (i = 0; i < 16; i++) T[432 + i] = i > 4 ? 0 : i ? data[i - 1] : (b == 1 ? 9 : 1);
+        T[447] = b == 0 ? 1 : b == 1 ? 8 : 0;
+      }
+      // AES-128 encryption of the state (FIPS-197, byte-oriented).
+      for (i = 0; i < 16; i++) T[432 + i] ^= T[256 + i];
+      for (r = 16; r < 176; r += 16) {
+        // SubBytes and ShiftRows into the scratch: byte i = row (i & 3) + 4 * column.
+        for (i = 0; i < 16; i++) T[448 + i] = T[T[432 + ((i + 4 * (i & 3)) & 15)]];
+        for (j = 448; j < 464; j += 4) {
+          if (r < 160) { // MixColumns, all rounds but the last
+            a0 = T[j]; a1 = T[j + 1]; a2 = T[j + 2]; a3 = T[j + 3];
+            e = a0 ^ a1 ^ a2 ^ a3;
+            i = a0 ^ a1; T[j]     = a0 ^ e ^ (i << 1) ^ (i & 128 ? 27 : 0);
+            i = a1 ^ a2; T[j + 1] = a1 ^ e ^ (i << 1) ^ (i & 128 ? 27 : 0);
+            i = a2 ^ a3; T[j + 2] = a2 ^ e ^ (i << 1) ^ (i & 128 ? 27 : 0);
+            i = a3 ^ a0; T[j + 3] = a3 ^ e ^ (i << 1) ^ (i & 128 ? 27 : 0);
+          }
+          for (i = j; i < j + 4; i++) T[i - 16] = T[i] ^ T[i + r - 192]; // state = scratch ^ round key
+        }
+      }
+      if (b == 0) { for (i = 0; i < 8; i++) p[i] = data[4 + i] ^ T[432 + i]; }
+    }
+    for (i = 0; i < 4; i++) { if ((g[i] ^ T[432 + i]) != data[12 + i]) return -2; }
     if (!(now > 0) || nonce <= lastNonce || nonce > now + 600 || nonce < now - 600) return -3;
 
     // The message as two words, p0 = bytes 0-3 and p1 = bytes 4-7 (v0, v1).
